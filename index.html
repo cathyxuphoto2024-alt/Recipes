@@ -28,7 +28,7 @@ input:not([type=file]),textarea{width:100%}label{display:block;margin-top:10px;c
 <div id="list"></div>
 <div class="row"><input id="new" placeholder="输入新菜名" style="flex:1;width:auto"><button id="add">添加</button></div>
 <div class="row"><button id="exp">导出备份</button><label class="btn" style="margin:0">恢复备份<input id="imp" type="file" accept=".json" hidden></label><button id="yes" hidden>确认恢复（同一道菜会被覆盖）</button></div></section>
-<section id="page" hidden><button id="back">‹ 返回索引</button>
+<section id="page" hidden><div class="row" style="justify-content:space-between"><button id="back">‹ 返回索引</button><button id="fav"></button></div>
 <label>菜名<input id="name"></label>
 <label>材料和用量<textarea id="ing" rows="6" placeholder="每行一种，如：面粉 300克"></textarea></label>
 <label>步骤<textarea id="steps" rows="8"></textarea></label>
@@ -44,13 +44,15 @@ function store(fn){if(!db){$('status').textContent='此浏览器无法保存';re
 function save(r){all.set(r.id,r);store(s=>s.put(r))}
 function home(){$('home').hidden=false;$('page').hidden=true;
   $('tabs').replaceChildren(...CATS.map(c=>el('button',{textContent:c,className:c===cat?'on':'',onclick:()=>{cat=c;home()}})));
-  const q=$('q').value.trim().toLowerCase(),l=[...all.values()].filter(r=>r.cat===cat&&(r.name+r.ing).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'zh'));
-  $('list').replaceChildren(...(l.length?l.map(r=>el('button',{textContent:r.name||'（未命名）',onclick:()=>show(r.id)})):[el('p',{textContent:'还没有食谱'})]))}
+  const q=$('q').value.trim().toLowerCase(),l=[...all.values()].filter(r=>r.cat===cat&&(r.name+r.ing).toLowerCase().includes(q)).sort((a,b)=>!!b.fav-!!a.fav||a.name.localeCompare(b.name,'zh'));
+  $('list').replaceChildren(...(l.length?l.map(r=>el('button',{textContent:(r.fav?'★ ':'')+(r.name||'（未命名）'),onclick:()=>show(r.id)})):[el('p',{textContent:'还没有食谱'})]))}
 function links(){$('open').replaceChildren(...all.get(cur).links.split(/\s+/).filter(u=>/^https?:\/\//i.test(u)).map(u=>{const d=el('div',{});d.append(el('a',{href:u,textContent:u,target:'_blank',rel:'noopener'}));return d}))}
 function photos(){$('photos').replaceChildren(...all.get(cur).photos.flatMap((p,i)=>[el('img',{src:p,alt:'照片'}),el('button',{textContent:'删除这张照片',onclick:e=>{if(e.target.dataset.ok){const r=all.get(cur);r.photos.splice(i,1);save(r);photos()}else{e.target.dataset.ok=1;e.target.textContent='再点一次确认删除'}}})]))}
-function show(id){cur=id;const r=all.get(id);F.forEach(f=>$(f).value=r[f]);$('status').textContent='';$('del').textContent='删除这道菜';delete $('del').dataset.ok;$('home').hidden=true;$('page').hidden=false;links();photos();scrollTo(0,0)}
+function show(id){cur=id;const r=all.get(id);F.forEach(f=>$(f).value=r[f]);$('status').textContent='';$('del').textContent='删除这道菜';delete $('del').dataset.ok;$('home').hidden=true;$('page').hidden=false;links();photos();star();scrollTo(0,0)}
 function make(c,name,o={}){const r={id:o.id||Date.now()+'-'+Math.random().toString(36).slice(2),cat:c,name,ing:'',steps:'',tips:'',links:'',photos:[],...o};save(r);return r}
 F.forEach(f=>$(f).oninput=()=>{const r=all.get(cur);r[f]=$(f).value;save(r);if(f==='links')links()});
+function star(){$('fav').textContent=all.get(cur).fav?'★ 已收藏':'☆ 收藏'}
+$('fav').onclick=()=>{const r=all.get(cur);r.fav=!r.fav;save(r);star()};
 $('q').oninput=home;$('back').onclick=home;
 $('add').onclick=()=>{const n=$('new').value.trim();if(!n)return;$('new').value='';show(make(cat,n).id)};
 $('del').onclick=()=>{if(!$('del').dataset.ok){$('del').dataset.ok=1;$('del').textContent='再点一次确认删除';return}const id=cur;all.delete(id);store(s=>s.delete(id));home()};
