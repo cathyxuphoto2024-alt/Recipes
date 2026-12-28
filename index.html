@@ -33,7 +33,7 @@ input:not([type=file]),textarea{width:100%}label{display:block;margin-top:10px;c
 <label>材料和用量<textarea id="ing" rows="6" placeholder="每行一种，如：面粉 300克"></textarea></label>
 <label>步骤<textarea id="steps" rows="8"></textarea></label>
 <label>小窍门<textarea id="tips" rows="3"></textarea></label>
-<label>网页链接（每行一个）<textarea id="links" rows="2" placeholder="https://"></textarea></label><div id="open"></div>
+<label>网页链接</label><div id="open"></div><textarea id="links" rows="3" placeholder="https://（每行一个）" aria-label="网页链接，每行一个" hidden></textarea><button id="editlink">编辑链接</button>
 <div class="row"><label class="btn">添加照片<input id="file" type="file" accept="image/*" multiple hidden></label></div><div id="photos"></div>
 <div id="status" role="status"></div><div class="row"><button id="del">删除这道菜</button></div></section>
 </main><script>
@@ -48,11 +48,12 @@ function home(){$('home').hidden=false;$('page').hidden=true;
   $('list').replaceChildren(...(l.length?l.map(r=>el('button',{textContent:(r.fav?'★ ':'')+(r.name||'（未命名）'),onclick:()=>show(r.id)})):[el('p',{textContent:'还没有食谱'})]))}
 function links(){$('open').replaceChildren(...all.get(cur).links.split(/\s+/).filter(u=>/^https?:\/\//i.test(u)).map(u=>{const d=el('div',{});d.append(el('a',{href:u,textContent:u,target:'_blank',rel:'noopener'}));return d}))}
 function photos(){$('photos').replaceChildren(...all.get(cur).photos.flatMap((p,i)=>[el('img',{src:p,alt:'照片'}),el('button',{textContent:'删除这张照片',onclick:e=>{if(e.target.dataset.ok){const r=all.get(cur);r.photos.splice(i,1);save(r);photos()}else{e.target.dataset.ok=1;e.target.textContent='再点一次确认删除'}}})]))}
-function show(id){cur=id;const r=all.get(id);F.forEach(f=>$(f).value=r[f]);$('status').textContent='';$('del').textContent='删除这道菜';delete $('del').dataset.ok;$('home').hidden=true;$('page').hidden=false;links();photos();star();scrollTo(0,0)}
+function show(id){cur=id;const r=all.get(id);F.forEach(f=>$(f).value=r[f]);$('status').textContent='';$('del').textContent='删除这道菜';delete $('del').dataset.ok;$('home').hidden=true;$('page').hidden=false;$('links').hidden=true;$('editlink').textContent=r.links?'编辑链接':'添加链接';links();photos();star();scrollTo(0,0)}
 function make(c,name,o={}){const r={id:o.id||Date.now()+'-'+Math.random().toString(36).slice(2),cat:c,name,ing:'',steps:'',tips:'',links:'',photos:[],...o};save(r);return r}
 F.forEach(f=>$(f).oninput=()=>{const r=all.get(cur);r[f]=$(f).value;save(r);if(f==='links')links()});
 function star(){$('fav').textContent=all.get(cur).fav?'★ 已收藏':'☆ 收藏'}
 $('fav').onclick=()=>{const r=all.get(cur);r.fav=!r.fav;save(r);star()};
+$('editlink').onclick=()=>{const t=$('links');t.hidden=!t.hidden;$('editlink').textContent=t.hidden?(t.value?'编辑链接':'添加链接'):'完成';if(!t.hidden)t.focus()};
 $('q').oninput=home;$('back').onclick=home;
 $('add').onclick=()=>{const n=$('new').value.trim();if(!n)return;$('new').value='';show(make(cat,n).id)};
 $('del').onclick=()=>{if(!$('del').dataset.ok){$('del').dataset.ok=1;$('del').textContent='再点一次确认删除';return}const id=cur;all.delete(id);store(s=>s.delete(id));home()};
