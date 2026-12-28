@@ -21,6 +21,8 @@ input:not([type=file]),textarea{width:100%}label{display:block;margin-top:10px;c
 #cover i{display:block;font-style:normal;font-size:40px}#cover u{display:inline-block;text-decoration:none}#cover u:nth-child(2){font-size:64px}
 #cover em{display:block;font:40px/1.6 Pacifico,cursive;font-style:normal;color:#d6336c}
 #cover small{display:block;font-size:16px;margin-top:16px}
+textarea{display:block;resize:vertical}
+#acts{flex-wrap:nowrap;gap:6px}#acts>*{flex:1;margin:0;padding:8px 4px;text-align:center;font-size:15px}
 </style></head><body><button id="cover" onclick="this.hidden=true"><span><i><u>🥟</u> <u>😋</u> <u>🍰</u></i><b>好吃的</b><em>Cathy Xu</em><small>减肥？明天再说！🤭<br><br>👉 点我开饭 👈</small></span></button><main>
 <h1>我的食谱本</h1>
 <section id="home"><div class="row" style="flex-wrap:nowrap"><div class="row tabs" id="tabs" style="flex:1;margin:0;flex-wrap:nowrap"></div><button aria-label="搜索" onclick="q.hidden=!q.hidden;if(q.hidden){q.value='';q.oninput()}else q.focus()">🔍</button></div>
@@ -33,9 +35,9 @@ input:not([type=file]),textarea{width:100%}label{display:block;margin-top:10px;c
 <label>材料和用量<textarea id="ing" rows="6" placeholder="每行一种，如：面粉 300克"></textarea></label>
 <label>步骤<textarea id="steps" rows="8"></textarea></label>
 <label>小窍门<textarea id="tips" rows="3"></textarea></label>
-<label>网页链接</label><div id="open"></div><textarea id="links" rows="3" placeholder="https://（每行一个）" aria-label="网页链接，每行一个" hidden></textarea><button id="editlink">编辑链接</button>
-<div class="row"><label class="btn">添加照片<input id="file" type="file" accept="image/*" multiple hidden></label></div><div id="photos"></div>
-<div id="status" role="status"></div><div class="row"><button id="del">删除这道菜</button></div></section>
+<label>网页链接</label><div id="open"></div><textarea id="links" rows="3" placeholder="https://（每行一个）" aria-label="网页链接，每行一个" hidden></textarea>
+<div class="row" id="acts"><button id="editlink">编辑链接</button><label class="btn">添加照片<input id="file" type="file" accept="image/*" multiple hidden></label><button id="del">删除这道菜</button></div><div id="photos"></div>
+<div id="status" role="status"></div></section>
 </main><script>
 const $=id=>document.getElementById(id),CATS=['面食','甜品','菜'],F=['name','ing','steps','tips','links'],all=new Map();
 let db,cat='面食',cur,pending;
