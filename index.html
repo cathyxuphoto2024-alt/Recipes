@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我的食谱本</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><meta name="theme-color" content="#f7a85f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap">
+<meta name="claude:search" content="一个中文食谱本样板，分面食、甜品和菜三部分。可记录材料用量、步骤、小窍门、照片和网页链接，并备份恢复。">
+<style>
+:root{color-scheme:light dark;--bg:#f4f1ea;--card:#fff;--ink:#27231e;--main:#9a4a22;--on:#fff;--line:#ddd3c3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1916;--card:#27231e;--ink:#eee8de;--main:#f0a77c;--on:#1b1916;--line:#4a4339}}
+:root[data-theme=dark]{--bg:#1b1916;--card:#27231e;--ink:#eee8de;--main:#f0a77c;--on:#1b1916;--line:#4a4339}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}h1{color:var(--main);font:600 24px serif;text-align:center;margin:4px 0 12px}
+button,.btn,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+input:not([type=file]),textarea{width:100%}label{display:block;margin-top:10px;color:var(--main)}label.btn{display:inline-block}
+.row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.tabs button{flex:1}.on{background:var(--main);color:var(--on)}
+#list button{display:block;width:100%;text-align:left;margin:6px 0}
+#photos img{width:100%;border-radius:8px;margin-top:8px}a{color:var(--main);word-break:break-all}[hidden]{display:none!important}
+#cover{position:fixed;inset:0;z-index:9;width:100%;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 20% 15%,#ffd98a,transparent 55%),radial-gradient(circle at 85% 90%,#f2785c,transparent 60%),#f7a85f;color:#6b2a12}
+#cover span{display:block;width:100%;max-width:360px;padding:48px 16px;background:#fff8ec;border:3px double #b4532a;border-radius:180px 180px 24px 24px;box-shadow:0 12px 36px #6b2a1255}
+#cover b{display:block;font:700 64px/1.4 'Kaiti SC','STKaiti',serif;letter-spacing:8px}
+#cover i{display:block;font-style:normal;font-size:40px}#cover u{display:inline-block;text-decoration:none}#cover u:nth-child(2){font-size:64px}
+#cover em{display:block;font:40px/1.6 Pacifico,cursive;font-style:normal;color:#d6336c}
+#cover small{display:block;font-size:16px;margin-top:16px}
+</style></head><body><button id="cover" onclick="this.hidden=true"><span><i><u>🥟</u> <u>😋</u> <u>🍰</u></i><b>好吃的</b><em>Cathy Xu</em><small>减肥？明天再说！🤭<br><br>👉 点我开饭 👈</small></span></button><main>
+<h1>我的食谱本</h1>
+<section id="home"><div class="row" style="flex-wrap:nowrap"><div class="row tabs" id="tabs" style="flex:1;margin:0;flex-wrap:nowrap"></div><button aria-label="搜索" onclick="q.hidden=!q.hidden;if(q.hidden){q.value='';q.oninput()}else q.focus()">🔍</button></div>
+<input id="q" type="search" aria-label="搜索菜名或材料" hidden>
+<div id="list"></div>
+<div class="row"><input id="new" placeholder="输入新菜名" style="flex:1;width:auto"><button id="add">添加</button></div>
+<div class="row"><button id="exp">导出备份</button><label class="btn" style="margin:0">恢复备份<input id="imp" type="file" accept=".json" hidden></label><button id="yes" hidden>确认恢复（同一道菜会被覆盖）</button></div></section>
+<section id="page" hidden><button id="back">‹ 返回索引</button>
+<label>菜名<input id="name"></label>
+<label>材料和用量<textarea id="ing" rows="6" placeholder="每行一种，如：面粉 300克"></textarea></label>
+<label>步骤<textarea id="steps" rows="8"></textarea></label>
+<label>小窍门<textarea id="tips" rows="3"></textarea></label>
+<label>网页链接（每行一个）<textarea id="links" rows="2" placeholder="https://"></textarea></label><div id="open"></div>
+<div class="row"><label class="btn">添加照片<input id="file" type="file" accept="image/*" multiple hidden></label></div><div id="photos"></div>
+<div id="status" role="status"></div><div class="row"><button id="del">删除这道菜</button></div></section>
+</main><script>
+const $=id=>document.getElementById(id),CATS=['面食','甜品','菜'],F=['name','ing','steps','tips','links'],all=new Map();
+let db,cat='面食',cur,pending;
+const el=(t,p)=>Object.assign(document.createElement(t),p);
+function store(fn){if(!db){$('status').textContent='此浏览器无法保存';return}const t=db.transaction('r','readwrite');fn(t.objectStore('r'));t.oncomplete=()=>$('status').textContent='已自动保存';t.onabort=()=>$('status').textContent='保存失败，请检查存储空间'}
+function save(r){all.set(r.id,r);store(s=>s.put(r))}
+function home(){$('home').hidden=false;$('page').hidden=true;
+  $('tabs').replaceChildren(...CATS.map(c=>el('button',{textContent:c,className:c===cat?'on':'',onclick:()=>{cat=c;home()}})));
+  const q=$('q').value.trim().toLowerCase(),l=[...all.values()].filter(r=>r.cat===cat&&(r.name+r.ing).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'zh'));
+  $('list').replaceChildren(...(l.length?l.map(r=>el('button',{textContent:r.name||'（未命名）',onclick:()=>show(r.id)})):[el('p',{textContent:'还没有食谱'})]))}
+function links(){$('open').replaceChildren(...all.get(cur).links.split(/\s+/).filter(u=>/^https?:\/\//i.test(u)).map(u=>{const d=el('div',{});d.append(el('a',{href:u,textContent:u,target:'_blank',rel:'noopener'}));return d}))}
+function photos(){$('photos').replaceChildren(...all.get(cur).photos.flatMap((p,i)=>[el('img',{src:p,alt:'照片'}),el('button',{textContent:'删除这张照片',onclick:e=>{if(e.target.dataset.ok){const r=all.get(cur);r.photos.splice(i,1);save(r);photos()}else{e.target.dataset.ok=1;e.target.textContent='再点一次确认删除'}}})]))}
+function show(id){cur=id;const r=all.get(id);F.forEach(f=>$(f).value=r[f]);$('status').textContent='';$('del').textContent='删除这道菜';delete $('del').dataset.ok;$('home').hidden=true;$('page').hidden=false;links();photos();scrollTo(0,0)}
+function make(c,name,o={}){const r={id:o.id||Date.now()+'-'+Math.random().toString(36).slice(2),cat:c,name,ing:'',steps:'',tips:'',links:'',photos:[],...o};save(r);return r}
+F.forEach(f=>$(f).oninput=()=>{const r=all.get(cur);r[f]=$(f).value;save(r);if(f==='links')links()});
+$('q').oninput=home;$('back').onclick=home;
+$('add').onclick=()=>{const n=$('new').value.trim();if(!n)return;$('new').value='';show(make(cat,n).id)};
+$('del').onclick=()=>{if(!$('del').dataset.ok){$('del').dataset.ok=1;$('del').textContent='再点一次确认删除';return}const id=cur;all.delete(id);store(s=>s.delete(id));home()};
+$('file').onchange=async e=>{const r=all.get(cur);for(const f of [...e.target.files]){try{const b=await createImageBitmap(f),k=Math.min(1,1400/Math.max(b.width,b.height)),c=el('canvas',{width:b.width*k,height:b.height*k});c.getContext('2d').drawImage(b,0,0,c.width,c.height);r.photos.push(c.toDataURL('image/jpeg',.8));save(r)}catch{$('status').textContent='有照片无法读取'}}if(cur===r.id)photos();e.target.value=''};
+$('exp').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({app:'recipes',items:[...all.values()]})])),download:'食谱备份-'+new Date().toLocaleDateString('sv')+'.json'});a.click()};
+$('imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='recipes'||!j.items.every(r=>r.id&&CATS.includes(r.cat)&&F.every(f=>typeof r[f]==='string')&&r.photos.every(p=>p.startsWith('data:image/'))))throw 0;pending=j.items;$('yes').hidden=false}catch{$('yes').hidden=true;alert('不是有效的食谱备份')}e.target.value=''};
+$('yes').onclick=()=>{pending.forEach(save);$('yes').hidden=true;home()};
+function seed(){
+  make('面食','葱油拌面',{id:'seed-1',ing:'细面 100克\n小葱 50克\n食用油 30毫升\n生抽 1汤匙\n老抽 1茶匙\n糖 1茶匙',steps:'1. 小葱切段，擦干水分。\n2. 小火把葱炸至金黄。\n3. 离火稍凉，加生抽、老抽和糖，再小火煮开。\n4. 面煮熟沥干，拌入葱油。',tips:'小火慢炸，葱不容易发苦。'});
+  make('甜品','红豆沙',{id:'seed-2',ing:'红豆 150克\n水 1200毫升\n冰糖 60克',steps:'1. 红豆洗净，浸泡4小时。\n2. 加水煮开，转小火煮约1小时至软烂。\n3. 压碎一部分豆子，加冰糖煮化。',tips:'豆子煮软后再放糖。'});
+  make('菜','番茄炒蛋',{id:'seed-3',ing:'鸡蛋 3个\n番茄 2个\n盐 半茶匙\n糖 1茶匙\n油 2汤匙',steps:'1. 鸡蛋打散，炒至刚凝固盛出。\n2. 番茄切块，炒出汁。\n3. 放回鸡蛋，加盐和糖翻匀。',tips:'鸡蛋不要炒太老。'})}
+home();
+try{const o=indexedDB.open('recipes',1);o.onupgradeneeded=()=>{o.result.createObjectStore('r',{keyPath:'id'});o.transaction.oncomplete=()=>o.fresh=true};o.onsuccess=()=>{db=o.result;const g=db.transaction('r').objectStore('r').getAll();g.onsuccess=()=>{g.result.forEach(r=>all.set(r.id,r));if(o.fresh)seed();home()}};o.onerror=seed}catch{seed()}
+navigator.storage?.persist?.();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+</script></body></html>
